@@ -1,0 +1,116 @@
+services:
+    namenode:
+        image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+        container_name: namenode
+        restart: always
+        ports:
+            - "9870:9870"
+            - "8020:8020"
+        environment:
+            - CLUSTER_NAME=hadoop-cluster
+            - HADOOP_CONF_DIR=/etc/hadoop/conf
+            # - YARN_CONF_DIR=/etc/hadoop/conf
+        volumes:
+            - namenode_data:/hadoop/dfs/name
+            - ./hadoop/conf:/etc/hadoop/conf
+        networks:
+            - hadoop
+    datanode:
+        image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+        container_name: datanode
+        hostname: datanode
+        restart: always
+        ports:
+            - "9864:9864"
+        environment:
+            - SERVICE_PRECONDITION=namenode:9870
+            - HADOOP_CONF_DIR=/etc/hadoop/conf
+            # - YARN_CONF_DIR=/etc/hadoop/conf
+        volumes:
+            - datanode_data:/hadoop/dfs/data
+            - ./hadoop/conf:/etc/hadoop/conf
+        depends_on:
+            - namenode
+        networks:
+            - hadoop
+    resourcemanager:
+        image: bde2020/hadoop-resourcemanager:2.0.0-hadoop3.2.1-java8
+        container_name: resourcemanager
+        restart: always
+        ports:
+            - "8088:8088"
+        environment:
+            - HADOOP_CONF_DIR=/etc/hadoop/conf
+            # - YARN_CONF_DIR=/etc/hadoop/conf
+            - SERVICE_PRECONDITION=namenode:9870,datanode:9864
+        volumes:
+            - ./hadoop/conf:/etc/hadoop/conf
+        depends_on:
+            - namenode
+            - datanode
+        networks:
+            - hadoop
+    nodemanager:
+        build:
+            context: ./hadoop
+            dockerfile: Dockerfile.nodemanager
+        container_name: nodemanager
+        restart: always
+        ports:
+            - "8042:8042"
+        environment:
+            - HADOOP_CONF_DIR=/etc/hadoop/conf
+            # - YARN_CONF_DIR=/etc/hadoop/conf
+            - SERVICE_PRECONDITION=resourcemanager:8088
+            - PYSPARK_PYTHON=/opt/conda/bin/python
+        volumes:
+            - ./hadoop/conf:/etc/hadoop/conf
+        depends_on:
+            - resourcemanager
+        networks:
+            - hadoop
+    historyserver:
+        image: bde2020/hadoop-historyserver:2.0.0-hadoop3.2.1-java8
+        container_name: historyserver
+        restart: always
+        ports:
+            - "8188:8188"
+        environment:
+            - HADOOP_CONF_DIR=/etc/hadoop/conf
+            # - YARN_CONF_DIR=/etc/hadoop/conf
+        volumes:
+            - ./hadoop/conf:/etc/hadoop/conf
+        depends_on:
+            - resourcemanager
+        networks:
+            - hadoop
+
+    spark:
+        build: ./spark
+        container_name: spark
+        environment:
+            # - SPARK_MODE=master
+            - JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+            - SPARK_HOME=/opt/spark
+            - HADOOP_CONF_DIR=/etc/hadoop/conf
+            # - YARN_CONF_DIR=/etc/hadoop/conf
+            - SPARK_CONF_DIR=/opt/spark/conf
+            - PYSPARK_PYTHON=/opt/conda/bin/python
+        depends_on:
+            - namenode
+            - resourcemanager
+        volumes:
+            - ./spark/apps:/opt/spark/apps
+            - ./spark/conf:/opt/spark/conf
+            - ./hadoop/conf:/etc/hadoop/conf
+        ports:
+            - "4040-4050:4040-4050"
+        command: ["sleep", "infinity"]
+        networks:
+            - hadoop
+volumes:
+    namenode_data:
+    datanode_data:
+networks:
+    hadoop:
+        external: true

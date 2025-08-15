@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<configuration>
+  <property>
+    <name>dfs.replication</name>
+    <value>1</value>
+  </property>
+
+  <property>
+    <name>dfs.namenode.name.dir</name>
+    <value>file:/hadoop/dfs/name</value>
+  </property>
+
+  <property>
+    <name>dfs.datanode.data.dir</name>
+    <value>file:/hadoop/dfs/data</value>
+  </property>
+
+  <!-- Bật WebHDFS -->
+  <property>
+    <name>dfs.webhdfs.enabled</name>
+    <value>true</value>
+  </property>
+
+  <!-- Ép hostname redirect -->
+  <property>
+    <name>dfs.webhdfs.redirect.hostname</name>
+    <value>localhost</value>
+  </property>
+
+  <!-- Ép DataNode báo hostname là localhost -->
+  <property>
+    <name>dfs.datanode.hostname</name>
+    <value>localhost</value>
+  </property>
+
+  <!-- HTTP server DataNode -->
+  <property>
+    <name>dfs.datanode.http.address</name>
+    <value>0.0.0.0:9864</value>
+  </property>
+
+  <!-- RPC và IPC của DataNode -->
+  <property>
+    <name>dfs.datanode.address</name>
+    <value>0.0.0.0:9866</value>
+  </property>
+
+  <property>
+    <name>dfs.datanode.ipc.address</name>
+    <value>0.0.0.0:9867</value>
+  </property>
+</configuration>

@@ -1,0 +1,23 @@
+FROM bde2020/hadoop-nodemanager:2.0.0-hadoop3.2.1-java8
+USER root
+
+ARG MAMBA_ROOT=/opt/micromamba
+ENV MAMBA_ROOT_PREFIX=$MAMBA_ROOT
+
+SHELL ["/bin/bash", "-lc"]
+RUN set -eux; \
+  curl -fsSL -o /usr/local/bin/micromamba \
+    https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64; \
+  chmod +x /usr/local/bin/micromamba; \
+  micromamba --help >/dev/null
+
+RUN set -eux; \
+  micromamba create -y -n pyspark -c conda-forge python=3.10 pip requests; \
+  micromamba clean -a -y; \
+  ln -sf "$MAMBA_ROOT/envs/pyspark/bin/python" /usr/bin/python3; \
+  ln -sf "$MAMBA_ROOT/envs/pyspark/bin/python" /usr/bin/python
+
+ENV PYSPARK_PYTHON=$MAMBA_ROOT/envs/pyspark/bin/python \
+    PYSPARK_DRIVER_PYTHON=$MAMBA_ROOT/envs/pyspark/bin/python \
+    PATH=$MAMBA_ROOT/envs/pyspark/bin:/usr/local/bin:$PATH
+

@@ -1,0 +1,115 @@
+services:
+    mysql:
+        image: mysql:8.0
+        container_name: airflow-mysql
+        restart: always
+        environment:
+            - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+            - MYSQL_DATABASE=${MYSQL_DATABASE}
+            - MYSQL_USER=${MYSQL_USER}
+            - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+        ports:
+            - "3309:3306"
+        volumes:
+            - airflow_mysql_data:/var/lib/mysql
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        networks:
+            - hadoop
+
+    airflow-init:
+        build:
+            context: ./airflow
+            dockerfile: Dockerfile
+        image: custom-airflow:latest
+        container_name: airflow-init
+        command: >
+            bash -lc "
+                airflow db init &&
+                airflow users create --username admin --firstname Admin --lastname User --role Admin --password admin --email admin@example.com ||
+                true &&
+                airflow connections add spark_default --conn-type spark --conn-host yarn || true
+            "
+        environment:
+            - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=${AIRFLOW_DB_URI}
+        depends_on:
+            mysql:
+                condition: service_healthy
+        networks:
+            - hadoop
+
+    airflow-webserver:
+        build:
+            context: ./airflow
+            dockerfile: Dockerfile
+        image: custom-airflow:latest
+        env_file:
+            - .env
+        container_name: airflow-webserver
+        restart: always
+        environment:
+            - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+            - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=${AIRFLOW_DB_URI}
+            - AIRFLOW__CORE__LOAD_EXAMPLES=False
+            - HADOOP_CONF_DIR=/etc/hadoop/conf
+            - JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+            - SPARK_HOME=/opt/spark
+            - SPARK_CONF_DIR=/opt/spark/conf
+        volumes:
+            - ./airflow/dags:/opt/airflow/dags
+            - ./airflow/logs:/opt/airflow/logs
+            - ./airflow/plugins:/opt/airflow/plugins
+            - ./hadoop/conf:/etc/hadoop/conf:ro
+            - ./airflow/scripts:/opt/airflow/scripts
+            - ./airflow/data:/opt/airflow/data
+            - ./spark/apps:/opt/spark/apps
+        ports:
+            - "8083:8080"
+        command: airflow webserver
+        depends_on:
+            airflow-init:
+                condition: service_completed_successfully
+        networks:
+            - hadoop
+
+    airflow-scheduler:
+        build:
+            context: ./airflow
+            dockerfile: Dockerfile
+        image: custom-airflow:latest
+        env_file:
+            - .env
+        container_name: airflow-scheduler
+        restart: always
+        environment:
+            - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+            - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=${AIRFLOW_DB_URI}
+            - AIRFLOW__CORE__LOAD_EXAMPLES=False
+            - HADOOP_CONF_DIR=/etc/hadoop/conf
+            - JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+            - SPARK_HOME=/opt/spark
+            - SPARK_CONF_DIR=/opt/spark/conf
+        volumes:
+            - ./airflow/dags:/opt/airflow/dags
+            - ./airflow/logs:/opt/airflow/logs
+            - ./airflow/plugins:/opt/airflow/plugins
+            - ./hadoop/conf:/etc/hadoop/conf:ro
+            - ./airflow/scripts:/opt/airflow/scripts
+            - ./airflow/data:/opt/airflow/data
+            - ./spark/apps:/opt/spark/apps
+        command: airflow scheduler
+        depends_on:
+            airflow-init:
+                condition: service_completed_successfully
+        networks:
+            - hadoop
+
+networks:
+    hadoop:
+        external: true
+
+volumes:
+    airflow_mysql_data:
