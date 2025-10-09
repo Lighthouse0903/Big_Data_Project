@@ -41,34 +41,48 @@ HDFS: raw/ → foundation/ → trusted/
 LIGHTHOUSE_PROJECT/
 │
 ├── airflow/                         # Airflow orchestration
+│ ├── dags/                          # Airflow DAG definitions
+│ │ ├── pycache/
+│ │ └── etl_dag.py                   # Main ETL DAG
+│ ├── Dockerfile                     # Airflow image build
+│ └── requirements.txt               # Airflow Python dependencies
 │
-├── hadoop/                          # Hadoop configurations
-│   ├── conf/
-│   │   ├── capacity-scheduler.xml
-│   │   ├── core-site.xml
-│   │   ├── hdfs-site.xml
-│   │   ├── log4j.properties
-│   │   ├── mapred-site.xml
-│   │   └── yarn-site.xml
-│   └── Dockerfile.nodemanager
-│
-├── mysql/                           # MySQL service (if dockerized)
+├── hadoop/                          # Hadoop setup and configs
+│ ├── conf/
+│ │ ├── capacity-scheduler.xml
+│ │ ├── core-site.xml
+│ │ ├── hdfs-site.xml
+│ │ ├── log4j.properties
+│ │ ├── mapred-site.xml
+│ │ └── yarn-site.xml
+│ └── Dockerfile.nodemanager         # NodeManager Docker setup
 │
 ├── spark/                           # Spark ETL applications
-│   ├── apps/
-│   │   ├── transform_utils/         # helper functions
-│   │   ├── ingest_data.py           # Job 1 – API → raw
-│   │   ├── extract_data.py          # Job 2 – raw → foundation
-│   │   ├── transform_data.py        # Job 3 – foundation → trusted
-│   │   └── load_data.py             # Job 4 – trusted → MySQL
-│   ├── conf/                        # Spark configurations
-│   └── Dockerfile
+│ ├── apps/
+│ │ ├── transform_utils/             # Helper transformation functions
+│ │ ├── extract_data.py              # Job 2 – raw → foundation
+│ │ ├── ingest_data.py               # Job 1 – API → raw
+│ │ ├── load_data.py                 # Job 4 – trusted → MySQL
+│ │ └── transform_data.py            # Job 3 – foundation → trusted
+│ ├── conf/                          # Spark cluster configurations
+│ │ ├── core-site.xml
+│ │ ├── fairscheduler.xml.template
+│ │ ├── hdfs-site.xml
+│ │ ├── log4j2.properties.template
+│ │ ├── metric.properties.template
+│ │ ├── spark-defaults.conf
+│ │ ├── spark-defaults.conf.template
+│ │ ├── spark-env.sh
+│ │ ├── spark-env.sh.template
+│ │ ├── workers.template
+│ │ └── yarn-site.xml
+│ └── Dockerfile                     # Spark image build
 │
-├── .env
 ├── .gitignore
-├── docker-compose.airflow.yml
-├── docker-compose.hadoop.yml
-└── README.md
+├── README.md
+├── docker-compose.airflow.yml       # Airflow stack
+├── docker-compose.hadoop.yml        # Hadoop + Spark cluster
+└── .env                             # Environment variables
 ```
 ---
 
