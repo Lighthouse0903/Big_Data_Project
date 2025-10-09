@@ -37,7 +37,7 @@ HDFS: raw/ → foundation/ → trusted/
 ---
 
 ## Project Structure
-
+```
 LIGHTHOUSE_PROJECT/
 │
 ├── airflow/                         # Airflow orchestration
@@ -69,7 +69,7 @@ LIGHTHOUSE_PROJECT/
 ├── docker-compose.airflow.yml
 ├── docker-compose.hadoop.yml
 └── README.md
-
+```
 ---
 
 ## Quick Start
